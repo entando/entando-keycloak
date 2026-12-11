@@ -1,4 +1,3 @@
-version: '3.3'
 services:
   keycloak:
     build:
@@ -7,18 +6,29 @@ services:
     hostname: keycloak
     ports:
       - "8081:8080"
-    command:
-      - start
     environment:
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: qwe123
-      KC_HTTP_RELATIVE_PATH: "/auth"
+      SERVER_SERVLET_CONTEXT_PATH: "/auth"
       KC_HOSTNAME_STRICT: "false"
-      KC_PROXY: "edge"
 
-      # Other database connection parameters
+      # Database: without these variables the embedded dev-file (H2) database is used,
+      # stored in the "keycloak-data" volume.
+      # Entando variables (converted by convert-vars.sh):
+      #DB_VENDOR: postgres         # h2 | postgres | mysql | mariadb | oracle | mssql
+      #DB_ADDR: <HOST>
+      #DB_PORT: <PORT>
+      #DB_DATABASE: <DATABASE>
+      #DB_SCHEMA: <SCHEMA>         # for postgresql
+      #DB_USERNAME: username
+      #DB_PASSWORD: password
+      # or the Keycloak variables, used directly:
       #KC_DB: <DB_TYPE>
       #KC_DB_URL: <URL>
-      #KC_DB_SCHEMA: <SCHEMA> # for postgresql
       #KC_DB_USERNAME: username
       #KC_DB_PASSWORD: password
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+
+volumes:
+  keycloak-data:
