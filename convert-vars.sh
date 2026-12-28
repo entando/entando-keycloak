@@ -94,3 +94,8 @@ cat 1>&2 <<-EOS
   KC_PROXY_HEADERS: "${KC_PROXY_HEADERS}"
   KC_HOSTNAME_STRICT: "${KC_HOSTNAME_STRICT}"
 EOS
+
+# Keycloak 26 refuses the empty values that Keycloak 24 ignored (KC_DB was already refused)
+for _name in "${!KC_@}"; do
+  [ -n "${!_name}" ] || [ "$_name" = "KC_DB" ] || unset "$_name"
+done

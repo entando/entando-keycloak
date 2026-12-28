@@ -1,13 +1,18 @@
-FROM quay.io/keycloak/keycloak:24.0.5 AS builder
+FROM quay.io/keycloak/keycloak:26.8.4 AS builder
 
 RUN /opt/keycloak/bin/kc.sh build
 
-# keycloak:24.0.5 ships with java 17.0.14, we override it with java 17.0.21.1
-FROM registry.access.redhat.com/ubi9/ubi AS jdk
-RUN dnf install -y --installroot /mnt/rootfs --releasever 9 --setopt install_weak_deps=false --nodocs "java-17-openjdk-headless-17.0.21.1*" \
-    && dnf --installroot /mnt/rootfs clean all && rpm --root /mnt/rootfs -e --nodeps setup
+# keeps app-builder and the login fragments working without changes: see providers/entando-compat
+FROM registry.access.redhat.com/ubi9/openjdk-21 AS compat
+USER root
+WORKDIR /build
+COPY --from=builder /opt/keycloak/lib/lib lib
+COPY providers/entando-compat .
+RUN find lib -name '*.jar' | tr '\n' ':' > classpath \
+    && javac --release 21 -proc:none -cp "$(cat classpath)" -d classes $(find src -name '*.java') \
+    && jar --create --file entando-compat.jar -C classes . -C resources .
 
-FROM quay.io/keycloak/keycloak:24.0.5
+FROM quay.io/keycloak/keycloak:26.8.4
 LABEL MAINTAINER="Entando <dev@entando.com>"
 ARG VERSION
 LABEL name="Entando Keycloak" \
@@ -17,17 +22,18 @@ LABEL name="Entando Keycloak" \
       summary="Keycloak with Entando's themes and extensions." \
       description="This is container hosts Keycloak along with themes created for Entando."
 COPY LICENSE /licences/entando-lgpl.txt
-COPY --from=jdk /mnt/rootfs /
 
 COPY themes/entando /opt/keycloak/themes/entando
 COPY themes/entando-mfa /opt/keycloak/themes/entando-mfa
 COPY --from=builder /opt/keycloak/ /opt/keycloak/
 
+COPY --from=compat /build/entando-compat.jar /opt/keycloak/providers/entando-compat.jar
+
 COPY docker-entrypoint.sh /opt/docker-entrypoint.sh
 COPY convert-vars.sh /opt/convert-vars.sh
 
 USER root
-RUN chmod +x /opt/docker-entrypoint.sh /opt/convert-vars.sh && rm -rf /usr/lib/jvm/*-17.0.14.* /etc/java/java-17-openjdk/*-17.0.14.*
+RUN chmod +x /opt/docker-entrypoint.sh /opt/convert-vars.sh
 ENV HOME="/home/keycloak"
 RUN mkdir -p "$HOME"; \
     chown keycloak:keycloak "$HOME"; \
@@ -36,6 +42,8 @@ RUN mkdir -p "$HOME"; \
 USER keycloak
 
 ENV KC_SPI_THEME_DEFAULT="entando" \
+    KC_SPI_ADMIN__AUDIENCE_CHECK_ENABLED="false" \
+    KC_SPI_LOGIN_PROTOCOL__OPENID_CONNECT__ALLOW_TOKEN_INTROSPECTION_WITHOUT_AUDIENCE_CHECK="true" \
     KEYCLOAK_HOME="/opt/keycloak" \
     HOME="/home/keycloak"
 
