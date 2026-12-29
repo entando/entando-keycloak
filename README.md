@@ -12,11 +12,23 @@ The image is based on Keycloak 26.8.4 (Java 21).
 In order to run locally using Keycloak:
 
 ```
-docker-compose up --build keycloak
+docker compose up --build keycloak
 ```
 
-then open the browser to show the login screen. Default port (host is localhost) and credentials are set up in the `docker-compose.yml` file.
-The data are kept in memory and lost when the container is stopped: see `docker-compose.yml` to use another database.
+No file needs to be changed for the base configuration:
+
+| | |
+|---|---|
+| Admin console | http://localhost:8081/auth/admin |
+| Admin user | `admin` / `qwe123` |
+| Database | embedded `dev-file` (H2), stored in the `keycloak-data` volume |
+| Default theme | `entando` |
+
+Data (realms, users, ...) is kept in the `keycloak-data` volume, so it survives the container rebuilds.
+To start from scratch, remove the volume with `docker compose down -v`.
+A volume created with Keycloak 24 is migrated at the first start and can't be used with the previous image anymore.
+
+To use an external database, set the `DB_*` (or `KC_DB*`) variables listed in `docker-compose.yml`.
 
 ### Configuration
 `convert-vars.sh` maps the variables used by the Entando operator to the Keycloak 26 options:
@@ -83,7 +95,9 @@ The `entando-mfa` login theme extends `entando` and adds Entando-styled pages fo
 All the other pages (username/password, password update, ...) are inherited from the `entando` theme.
 
 The theme only changes the look of the pages: 2FA is enabled by the realm authentication flow.
-`scripts/configure-mfa.sh` (requires `curl` and `jq`) configures a realm through the Admin REST API:
+`scripts/configure-mfa.sh` (requires `curl` and `jq`) configures a realm through the Admin REST API.
+The realm must already exist: a new local instance only has the `master` realm, create the `entando` realm
+from the admin console (*Create realm*) before running the examples below.
 
 ```
 # OTP asked only to users that configured an authenticator app (built-in "browser" flow)
@@ -109,12 +123,13 @@ Users can add or remove authenticators from the account console (*Account securi
 To properly display theme changes, stop Keycloak, then
 
 ```
-docker-compose up --build
+docker compose up --build keycloak
 ```
 
-If anything goes wrong, you can force removing the docker image with 
+If anything goes wrong, remove the container and the locally built image, then build again
+(add `-v` to `down` to remove the data too):
 
 ```
-docker rmi entando/keycloak --force
-docker-compose up --build
+docker compose down --rmi local
+docker compose up --build keycloak
 ```

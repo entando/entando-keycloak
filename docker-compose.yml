@@ -1,4 +1,3 @@
-version: '3.3'
 services:
   keycloak:
     build:
@@ -7,23 +6,35 @@ services:
     hostname: keycloak
     ports:
       - "8081:8080"
-    command:
-      - start
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: qwe123
-      KC_HTTP_RELATIVE_PATH: "/auth"
+      SERVER_SERVLET_CONTEXT_PATH: "/auth"
       KC_HOSTNAME_STRICT: "false"
       # only behind a reverse proxy that sets the X-Forwarded-* headers (replaces KC_PROXY, removed by Keycloak 26)
       #KC_PROXY_HEADERS: "xforwarded"
 
-      # in-memory database: the data are lost when the container is stopped
-      DB_VENDOR: h2
-      # Other databases (convert-vars.sh sets the KC_DB* options from these variables)
-      #DB_VENDOR: <DB_TYPE> # postgres, mysql, ...
+      # Database: embedded dev-file (H2), stored in the "keycloak-data" volume.
+      # The credentials are the defaults of Keycloak 24, needed to open the volumes it created.
+      KC_DB: dev-file
+      KC_DB_USERNAME: sa
+      KC_DB_PASSWORD: password
+      # To use another one, replace the KC_DB* variables above with the Entando ones (converted by convert-vars.sh):
+      #DB_VENDOR: postgres         # h2 (in memory) | postgres | mysql | mariadb | oracle | mssql
       #DB_ADDR: <HOST>
       #DB_PORT: <PORT>
       #DB_DATABASE: <DATABASE>
-      #DB_SCHEMA: <SCHEMA> # for postgresql
+      #DB_SCHEMA: <SCHEMA>         # for postgresql
       #DB_USERNAME: username
       #DB_PASSWORD: password
+      # or with the Keycloak variables, used directly:
+      #KC_DB: <DB_TYPE>
+      #KC_DB_URL: <URL>
+      #ENTANDO_KC_DB_CONN_MODE: url # required by KC_DB_URL, otherwise ignored
+      #KC_DB_USERNAME: username
+      #KC_DB_PASSWORD: password
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+
+volumes:
+  keycloak-data:

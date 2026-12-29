@@ -29,6 +29,10 @@ COPY --from=builder /opt/keycloak/ /opt/keycloak/
 
 COPY --from=compat /build/entando-compat.jar /opt/keycloak/providers/entando-compat.jar
 
+# Oracle JDBC driver: no longer included in the Keycloak 26 image, same version as in Keycloak 24.0.5
+ADD --chown=keycloak:keycloak --chmod=644 https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc11/23.3.0.23.09/ojdbc11-23.3.0.23.09.jar /opt/keycloak/providers/ojdbc11.jar
+ADD --chown=keycloak:keycloak --chmod=644 https://repo1.maven.org/maven2/com/oracle/database/nls/orai18n/23.3.0.23.09/orai18n-23.3.0.23.09.jar /opt/keycloak/providers/orai18n.jar
+
 COPY docker-entrypoint.sh /opt/docker-entrypoint.sh
 COPY convert-vars.sh /opt/convert-vars.sh
 
