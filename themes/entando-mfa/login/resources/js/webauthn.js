@@ -1,6 +1,6 @@
 // WebAuthn (passkey) ceremonies for the Entando MFA login pages.
-// Server-side parameters are read from the data-* attributes of #mfa-webauthn-config;
-// the base64url helper is provided by the Keycloak base theme (js/base64url.js).
+// Server-side parameters are read from the data-* attributes of #mfa-webauthn-config.
+// Self-contained: Keycloak 26 no longer provides the js/base64url.js helper of the base theme.
 (function () {
   'use strict';
 
@@ -13,12 +13,22 @@
     document.getElementById(id).value = value;
   }
 
+  // base64url without padding (RFC 4648 §5)
   function encode(buffer) {
-    return base64url.encode(new Uint8Array(buffer), { pad: false });
+    var bytes = new Uint8Array(buffer);
+    var binary = '';
+    for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
 
+  // accepts base64url and base64, with or without padding
   function decode(value) {
-    return base64url.decode(value, { loose: true });
+    var base64 = String(value).replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '');
+    while (base64.length % 4) base64 += '=';
+    var binary = atob(base64);
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
   }
 
   function timeoutOf(value) {
@@ -99,7 +109,12 @@
     if (cfg.authenticatorAttachment !== NOT_SPECIFIED) {
       authenticatorSelection.authenticatorAttachment = cfg.authenticatorAttachment;
     }
-    if (cfg.requireResidentKey !== NOT_SPECIFIED) {
+    // residentKey is the current option of the specification: requireResidentKey is kept for older browsers
+    if (cfg.residentKey && cfg.residentKey !== NOT_SPECIFIED) {
+      authenticatorSelection.residentKey = cfg.residentKey;
+      authenticatorSelection.requireResidentKey = cfg.residentKey === 'required';
+    } else if (cfg.requireResidentKey !== NOT_SPECIFIED) {
+      authenticatorSelection.residentKey = cfg.requireResidentKey === 'Yes' ? 'required' : 'discouraged';
       authenticatorSelection.requireResidentKey = cfg.requireResidentKey === 'Yes';
     }
     if (cfg.userVerificationRequirement !== NOT_SPECIFIED) {

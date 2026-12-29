@@ -32,6 +32,7 @@
       data-attestation-conveyance-preference="${attestationConveyancePreference}"
       data-authenticator-attachment="${authenticatorAttachment}"
       data-require-resident-key="${requireResidentKey}"
+      data-resident-key="${residentKey!'not specified'}"
       data-user-verification-requirement="${userVerificationRequirement}"
       data-create-timeout="${createTimeout?c}"
       data-exclude-credential-ids="${excludeCredentialIds}"
@@ -46,7 +47,6 @@
       </#if>
     </div>
 
-    <script src="${url.resourcesPath}/js/base64url.js"></script>
     <script src="${url.resourcesPath}/js/webauthn.js" defer></script>
   </#if>
 </@layout.registrationLayout>

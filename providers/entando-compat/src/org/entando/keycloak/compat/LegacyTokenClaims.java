@@ -14,6 +14,7 @@ import org.keycloak.models.KeycloakSessionFactory;
 import org.keycloak.models.ProtocolMapperModel;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.RealmModel.RealmPostCreateEvent;
+import org.keycloak.models.RoleModel.RoleGrantedEvent;
 import org.keycloak.models.utils.KeycloakModelUtils;
 import org.keycloak.models.utils.PostMigrationEvent;
 import org.keycloak.protocol.oidc.OIDCLoginProtocol;
@@ -25,7 +26,7 @@ import org.keycloak.protocol.oidc.mappers.SubMapper;
 /**
  * Puts back in the tokens the claims "nonce" and "session_state", removed by Keycloak 25 and required by the versions of keycloak-js older
  * than 24, that are used by app-builder. The related mappers are added to the scope "basic" of every realm, both at startup and when a new
- * realm is created, so nothing depends on the names of realms and clients.
+ * realm is created, so nothing depends on the names of realms and clients. At the same moments it applies {@link RealmAdminClients}.
  */
 public class LegacyTokenClaims implements EventListenerProviderFactory, EventListenerProvider {
 
@@ -40,6 +41,9 @@ public class LegacyTokenClaims implements EventListenerProviderFactory, EventLis
                         .forEach(id -> addMappers(factory, id));
             } else if (event instanceof RealmPostCreateEvent created) {
                 addMappers(created.getCreatedRealm());
+                RealmAdminClients.configureAll(created.getKeycloakSession(), created.getCreatedRealm());
+            } else if (event instanceof RoleGrantedEvent granted) {
+                RealmAdminClients.onRoleGranted(granted);
             }
         });
     }
@@ -50,10 +54,11 @@ public class LegacyTokenClaims implements EventListenerProviderFactory, EventLis
                 RealmModel realm = session.realms().getRealm(realmId);
                 session.getContext().setRealm(realm);
                 addMappers(realm);
+                RealmAdminClients.configureAll(session, realm);
             });
         } catch (RuntimeException e) {
             // never prevent the startup, another node could have just done the same
-            LOG.warnf(e, "Unable to add the legacy claims to the realm %s", realmId);
+            LOG.warnf(e, "Unable to configure the realm %s for Entando", realmId);
         }
     }
 

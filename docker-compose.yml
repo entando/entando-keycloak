@@ -10,15 +10,20 @@ services:
     command:
       - start
     environment:
-      KEYCLOAK_ADMIN: admin
-      KEYCLOAK_ADMIN_PASSWORD: qwe123
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: qwe123
       KC_HTTP_RELATIVE_PATH: "/auth"
       KC_HOSTNAME_STRICT: "false"
-      KC_PROXY: "edge"
+      # only behind a reverse proxy that sets the X-Forwarded-* headers (replaces KC_PROXY, removed by Keycloak 26)
+      #KC_PROXY_HEADERS: "xforwarded"
 
-      # Other database connection parameters
-      #KC_DB: <DB_TYPE>
-      #KC_DB_URL: <URL>
-      #KC_DB_SCHEMA: <SCHEMA> # for postgresql
-      #KC_DB_USERNAME: username
-      #KC_DB_PASSWORD: password
+      # in-memory database: the data are lost when the container is stopped
+      DB_VENDOR: h2
+      # Other databases (convert-vars.sh sets the KC_DB* options from these variables)
+      #DB_VENDOR: <DB_TYPE> # postgres, mysql, ...
+      #DB_ADDR: <HOST>
+      #DB_PORT: <PORT>
+      #DB_DATABASE: <DATABASE>
+      #DB_SCHEMA: <SCHEMA> # for postgresql
+      #DB_USERNAME: username
+      #DB_PASSWORD: password

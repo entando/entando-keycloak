@@ -10,13 +10,18 @@ _log "Starting Keycloak variables mapping"
 if [ -n "${SSO_ADMIN_USERNAME}" ]; then
   export KC_ADMIN="${SSO_ADMIN_USERNAME}"
   export KC_ADMIN_PASSWORD="${SSO_ADMIN_PASSWORD}"
-else
+elif [ -n "${KEYCLOAK_USER}" ]; then
   export KC_ADMIN="${KEYCLOAK_USER}"
   export KC_ADMIN_PASSWORD="${KEYCLOAK_PASSWORD}"
+else
+  export KC_ADMIN="${KEYCLOAK_ADMIN}"
+  export KC_ADMIN_PASSWORD="${KEYCLOAK_ADMIN_PASSWORD}"
 fi
 if [ -n "${KC_ADMIN}" ]; then
-  export KEYCLOAK_ADMIN="${KC_ADMIN}"
-  export KEYCLOAK_ADMIN_PASSWORD="${KC_ADMIN_PASSWORD}"
+  # Keycloak 26: KEYCLOAK_ADMIN/KEYCLOAK_ADMIN_PASSWORD are deprecated
+  export KC_BOOTSTRAP_ADMIN_USERNAME="${KC_ADMIN}"
+  export KC_BOOTSTRAP_ADMIN_PASSWORD="${KC_ADMIN_PASSWORD}"
+  unset KEYCLOAK_ADMIN KEYCLOAK_ADMIN_PASSWORD
   # Export backward-compatible variables for EntandoKeycloakServerController
   export KEYCLOAK_USER="${KC_ADMIN}"
   export KEYCLOAK_PASSWORD="${KC_ADMIN_PASSWORD}"

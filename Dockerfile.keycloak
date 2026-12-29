@@ -2,8 +2,8 @@ FROM quay.io/keycloak/keycloak:26.8.4 AS builder
 
 RUN /opt/keycloak/bin/kc.sh build
 
-# keeps app-builder and the login fragments working without changes: see providers/entando-compat
-FROM registry.access.redhat.com/ubi9/openjdk-21 AS compat
+# keeps app-builder, the de-app and the login fragments working without changes: see providers/entando-compat
+FROM registry.access.redhat.com/ubi9/openjdk-21:1.24 AS compat
 USER root
 WORKDIR /build
 COPY --from=builder /opt/keycloak/lib/lib lib
@@ -42,8 +42,6 @@ RUN mkdir -p "$HOME"; \
 USER keycloak
 
 ENV KC_SPI_THEME_DEFAULT="entando" \
-    KC_SPI_ADMIN__AUDIENCE_CHECK_ENABLED="false" \
-    KC_SPI_LOGIN_PROTOCOL__OPENID_CONNECT__ALLOW_TOKEN_INTROSPECTION_WITHOUT_AUDIENCE_CHECK="true" \
     KEYCLOAK_HOME="/opt/keycloak" \
     HOME="/home/keycloak"
 
