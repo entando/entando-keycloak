@@ -1,5 +1,5 @@
 <#import "template.ftl" as layout>
-  <@layout.registrationLayout displayMessage=!messagesPerField.existsError('username','password') displayInfo=social.displayInfo && realm.password && !registrationDisabled??; section>
+  <@layout.registrationLayout displayMessage=!messagesPerField.existsError('username','password') displayInfo=(social.displayInfo)!false; section>
     <#if section="title">
       ${msg("loginTitle",(realm.displayName!''))}
       <#elseif section="form">
@@ -59,13 +59,13 @@
                 </div>
             </#if>
           </div>
-          <#if social.providers??>
+          <#if (social.providers)?has_content>
             <div class="LoginPage__social">
               ${msg("socialLogin")}
             </div>
           </#if>
           <div>
-            <#if social.providers??>
+            <#if (social.providers)?has_content>
               <div id="social-providers">
                 <div id="kc-social-providers">
                   <ul class="list horizontal">
