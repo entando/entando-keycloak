@@ -60,7 +60,6 @@
       </button>
     </div>
 
-    <script src="${url.resourcesPath}/js/base64url.js"></script>
     <script src="${url.resourcesPath}/js/webauthn.js" defer></script>
   <#elseif section = "info">
     <#if realm.password && realm.registrationAllowed && !registrationDisabled??>

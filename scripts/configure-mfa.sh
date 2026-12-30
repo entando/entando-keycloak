@@ -102,12 +102,19 @@ create_required_flow() {
   # OTP form asks users without an authenticator to configure one (CONFIGURE_TOTP required action).
   local execution
   execution="$(api GET "/authentication/flows/$FLOW_PATH/executions" \
-    | jq -c 'first(.[] | select(.authenticationFlow == true and (.displayName | test("Conditional OTP"))))')"
+    | jq -c 'first(.[] | select(.authenticationFlow == true and (.displayName | test("Conditional (OTP|2FA)"))))')"
   if [ -z "$execution" ]; then
     echo "Conditional OTP sub-flow not found in \"$FLOW_ALIAS\"" >&2
     exit 1
   fi
   api PUT "/authentication/flows/$FLOW_PATH/executions" -d "$(jq '.requirement = "REQUIRED"' <<<"$execution")" -o /dev/null
+
+  # Keycloak 26: the OTP form is one of the alternatives of the 2FA sub-flow, it must be required too
+  local otp
+  otp="$(api GET "/authentication/flows/$FLOW_PATH/executions" | jq -c 'first(.[] | select(.providerId == "auth-otp-form" and .requirement != "REQUIRED")) // empty')"
+  if [ -n "$otp" ]; then
+    api PUT "/authentication/flows/$FLOW_PATH/executions" -d "$(jq '.requirement = "REQUIRED"' <<<"$otp")" -o /dev/null
+  fi
 }
 
 echo "~> Configuring realm \"$REALM\" on $KEYCLOAK_URL (mode: $MODE)"
